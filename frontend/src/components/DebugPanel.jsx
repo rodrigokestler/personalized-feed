@@ -176,6 +176,7 @@ export default function DebugPanel({
             w_skip: signalWeights.skip ?? -0.5,
             w_impression: signalWeights.impression ?? 0.0,
             w_view: signalWeights.view ?? 0.0,
+            w_not_interested: signalWeights.not_interested ?? -2.0,
           },
         });
         setData(res.data);
@@ -363,6 +364,15 @@ export default function DebugPanel({
                   max={1}
                   step={0.1}
                   onChange={(v) => updateWeight("impression", v)}
+                />
+                <SignalWeightSlider
+                  icon="⊘"
+                  label="No interesa"
+                  value={signalWeights.not_interested ?? -2.0}
+                  min={-10}
+                  max={0}
+                  step={0.5}
+                  onChange={(v) => updateWeight("not_interested", v)}
                 />
               </div>
               <p className="text-[9px] text-gray-600 mt-1.5">

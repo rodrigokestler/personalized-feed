@@ -36,6 +36,7 @@ async def get_user_affinity(
     w_skip: float = Query(default=-0.5),
     w_impression: float = Query(default=0.0),
     w_view: float = Query(default=0.0),
+    w_not_interested: float = Query(default=-2.0),
 ):
     fs = get_feature_store()
     now = time.time()
@@ -52,6 +53,7 @@ async def get_user_affinity(
         "skip": w_skip,
         "impression": w_impression,
         "view": w_view,
+        "not_interested": w_not_interested,
     }
 
     raw_affinities = {a.category: a.score for a in affinity_scores}

@@ -10,6 +10,7 @@ const DEFAULT_SIGNAL_WEIGHTS = {
   skip: -0.5,
   impression: 0.0,
   view: 0.0,
+  not_interested: -2.0,
 };
 
 function App() {

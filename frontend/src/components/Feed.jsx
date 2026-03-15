@@ -35,6 +35,7 @@ export default function Feed({
             w_skip: signalWeights.skip ?? -0.5,
             w_impression: signalWeights.impression ?? 0.0,
             w_view: signalWeights.view ?? 0.0,
+            w_not_interested: signalWeights.not_interested ?? -2.0,
           },
         });
         const newItems = res.data.items || [];

@@ -23,6 +23,7 @@ async def get_feed(
     w_skip: float = Query(default=-0.3, ge=-10.0, le=0.0),
     w_impression: float = Query(default=0.0, ge=-1.0, le=1.0),
     w_view: float = Query(default=0.0, ge=-1.0, le=1.0),
+    w_not_interested: float = Query(default=-2.0, ge=-10.0, le=0.0),
     db: Session = Depends(get_db),
 ):
     signal_weights = {
@@ -32,6 +33,7 @@ async def get_feed(
         "skip": w_skip,
         "impression": w_impression,
         "view": w_view,
+        "not_interested": w_not_interested,
     }
     recommender = get_recommender()
     return recommender.get_feed(
