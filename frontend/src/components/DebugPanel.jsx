@@ -375,19 +375,26 @@ export default function DebugPanel({
 
       {/* ── Category Affinities ──────────────────────────── */}
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-gray-300 font-semibold text-xs uppercase tracking-wider">
-            {showEffective ? "Lo que usa el Feed" : "Historial Acumulado"}
-          </h3>
+        <div className="flex rounded-lg bg-gray-800/60 border border-gray-700/50 p-0.5 mb-3">
           <button
-            onClick={() => setShowEffective((v) => !v)}
-            className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
+            onClick={() => setShowEffective(true)}
+            className={`flex-1 text-[11px] font-semibold py-1.5 px-2 rounded-md transition-all ${
               showEffective
-                ? "border-purple-500/50 text-purple-400 bg-purple-500/10"
-                : "border-gray-600 text-gray-500 bg-gray-800/50"
+                ? "bg-purple-600 text-white shadow-sm"
+                : "text-gray-500 hover:text-gray-300"
             }`}
           >
-            {showEffective ? "✦ Efectivo" : "📊 Raw"}
+            ✦ Lo que usa el Feed
+          </button>
+          <button
+            onClick={() => setShowEffective(false)}
+            className={`flex-1 text-[11px] font-semibold py-1.5 px-2 rounded-md transition-all ${
+              !showEffective
+                ? "bg-gray-600 text-white shadow-sm"
+                : "text-gray-500 hover:text-gray-300"
+            }`}
+          >
+            📊 Historial Acumulado
           </button>
         </div>
 
