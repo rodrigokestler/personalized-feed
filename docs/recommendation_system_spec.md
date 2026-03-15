@@ -11,10 +11,10 @@ Construir un Proof of Concept de un sistema de recomendación de contenido estil
 ### Estructura del proyecto
 
 ```
-recommendation-poc/
+personalized-feed/
 ├── docker-compose.yml              # Orquesta todos los servicios
-├── .env                            # Variables de entorno
-├── README.md
+├── CLAUDE.md                       # Instrucciones para Claude Code
+├── .gitignore
 │
 ├── backend/
 │   ├── Dockerfile
@@ -24,17 +24,17 @@ recommendation-poc/
 │   │   ├── config.py               # Settings con pydantic-settings
 │   │   ├── api/
 │   │   │   ├── routes/
-│   │   │   │   ├── feed.py         # GET /feed/{user_id} → feed personalizado
+│   │   │   │   ├── feed.py         # GET /feed/{user_id} + GET /users + GET /content/{id}
 │   │   │   │   ├── events.py       # POST /events/batch → recibir interacciones
 │   │   │   │   ├── health.py       # GET /health
-│   │   │   │   └── debug.py        # GET /debug/user/{user_id}/features → ver features actuales
-│   │   │   └── deps.py             # Dependencias compartidas
+│   │   │   │   └── debug.py        # GET /debug/user/{user_id}/features + /affinity (raw + effective)
+│   │   │   └── deps.py             # Dependencias compartidas (get_db, get_redis)
 │   │   ├── core/
-│   │   │   ├── feature_store.py    # Feature store online (Redis)
-│   │   │   ├── candidate_gen.py    # Two-tower model + FAISS index
-│   │   │   ├── ranking_model.py    # Modelo multi-task PyTorch
-│   │   │   ├── reranker.py         # Diversidad + reglas de negocio
-│   │   │   └── recommender.py      # Orquestador: candidates → rank → rerank
+│   │   │   ├── feature_store.py    # Feature store online (Redis) + get_recent_affinities()
+│   │   │   ├── candidate_gen.py    # Affinity-weighted sampling + FAISS fallback
+│   │   │   ├── ranking_model.py    # Modelo multi-task PyTorch (144d → 3 towers)
+│   │   │   ├── reranker.py         # MMR diversidad + exploración + creator fatigue
+│   │   │   └── recommender.py      # Orquestador con elasticity blending
 │   │   ├── models/
 │   │   │   ├── events.py           # Pydantic models para eventos
 │   │   │   └── content.py          # Pydantic models para contenido
@@ -44,33 +44,30 @@ recommendation-poc/
 │   │       ├── database.py         # Conexión PostgreSQL con SQLAlchemy
 │   │       └── models.py           # ORM models (users, content, interactions)
 │   │
-│   ├── scripts/
-│   │   ├── generate_data.py        # Generador de datos sintéticos
-│   │   ├── seed_database.py        # Poblar PostgreSQL con contenido
-│   │   ├── train_model.py          # Entrenar modelo de ranking
-│   │   ├── build_faiss_index.py    # Construir índice FAISS
-│   │   └── warmup_features.py      # Pre-popular features en Redis
-│   │
-│   └── tests/
-│       ├── test_feature_store.py
-│       ├── test_ranking.py
-│       └── test_feed.py
+│   └── scripts/
+│       ├── generate_data.py        # Generador de datos sintéticos
+│       ├── seed_database.py        # Poblar PostgreSQL con contenido
+│       ├── train_model.py          # Entrenar modelo de ranking
+│       ├── build_faiss_index.py    # Construir índice FAISS
+│       └── warmup_features.py      # Pre-popular features en Redis
 │
 ├── frontend/
 │   ├── Dockerfile
 │   ├── package.json
 │   ├── vite.config.js
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
 │   ├── index.html
 │   └── src/
 │       ├── main.jsx
-│       ├── App.jsx
+│       ├── App.jsx                 # Root: estado de elasticity, batchSize, signalWeights
 │       ├── api/
 │       │   └── client.js           # Axios instance configurado
 │       ├── components/
-│       │   ├── Feed.jsx            # Feed infinito con IntersectionObserver
-│       │   ├── ContentCard.jsx     # Card de contenido (imagen + metadata)
-│       │   ├── DebugPanel.jsx      # Panel lateral: features del usuario en tiempo real
-│       │   ├── UserSelector.jsx    # Selector de usuario para probar distintos perfiles
+│       │   ├── Feed.jsx            # Feed single-column infinito con config params
+│       │   ├── ContentCard.jsx     # Card 16:9 con imagen + metadata + badge exploración
+│       │   ├── DebugPanel.jsx      # Panel con config sliders + effective/raw affinities toggle
+│       │   ├── UserSelector.jsx    # Selector de usuario agrupado por arquetipo
 │       │   └── InteractionBar.jsx  # Botones de like, share, save, not_interested
 │       ├── hooks/
 │       │   ├── useFeedTracker.js   # Hook con IntersectionObserver + buffer
@@ -78,21 +75,26 @@ recommendation-poc/
 │       └── styles/
 │           └── index.css           # Tailwind CSS
 │
-├── kafka/
-│   └── docker-entrypoint.sh        # Script de inicialización de topics
+├── docs/
+│   ├── recommendation_system_spec.md    # Este documento
+│   ├── recommendation_system_tdd.docx   # Technical Design Document
+│   ├── recommendation_system_tdd.pdf    # TDD en PDF
+│   └── personalization-diagram.html     # Diagrama interactivo del pipeline (6 tabs)
 │
-├── data/
-│   ├── images/                     # Imágenes de contenido (generadas/descargadas)
-│   └── synthetic/                  # JSONs/CSVs de datos generados
+├── data/                           # Generado por scripts, en .gitignore
+│   ├── images/                     # Imágenes placeholder (generadas con Pillow)
+│   └── synthetic/                  # JSONs de datos generados
 │       ├── users.json
 │       ├── content.json
 │       ├── interactions.json
 │       └── categories.json
 │
 └── models/
-    └── trained/                    # Modelos entrenados (.pt files)
-        ├── two_tower.pt
-        └── ranking_model.pt
+    └── trained/                    # Modelos entrenados + índice FAISS
+        ├── ranking_model.pt        # Modelo multi-task (generado por train_model.py)
+        ├── faiss_index.bin         # Índice FAISS (generado por build_faiss_index.py)
+        ├── item_embeddings.npy     # Embeddings de items (generado por build_faiss_index.py)
+        └── item_ids.json           # Mapeo de IDs (generado por build_faiss_index.py)
 ```
 
 ### docker-compose.yml
@@ -645,8 +647,9 @@ Actualización en tiempo real con cada evento de Kafka.
 |---|---|---|---|
 | `user:{id}:counts_24h` | Hash | Contadores (likes, shares, views, skips) | 24h |
 | `user:{id}:recent_views` | List | Últimos 200 content_ids vistos | — |
+| `user:{id}:recent_events` | List | Últimos 50 eventos como JSON (para afinidades recientes) | — |
 | `user:{id}:avg_watch_pct` | String | Media móvil exponencial (alpha=0.1) | — |
-| `user:{id}:category_affinity` | Sorted Set | Score por categoría | — |
+| `user:{id}:category_affinity` | Sorted Set | Score acumulado por categoría (historial largo plazo) | — |
 | `user:{id}:embedding` | String (JSON) | Vector de 128 dimensiones | — |
 | `user:{id}:skip_categories` | Sorted Set | Categorías que skipea | — |
 | `item:{id}:stats` | Hash | Contadores globales del item | — |
@@ -675,9 +678,34 @@ elif event_type == "not_interested":
 
 # Siempre:
 redis.hincrby(f"item:{cid}:stats", f"{event_type}_count", 1)
+
+# Almacenar evento reciente como JSON (para get_recent_affinities)
+event_record = json.dumps({"event_type": event_type, "category": category, ...})
+redis.lpush(f"user:{uid}:recent_events", event_record)
+redis.ltrim(f"user:{uid}:recent_events", 0, 49)  # Mantener últimos 50
 ```
 
 Usar `pipeline()` para leer todas las features en una sola llamada.
+
+### Afinidades Recientes (get_recent_affinities)
+
+Además de las afinidades históricas acumuladas en el sorted set `category_affinity`, el feature store puede computar afinidades **recientes** basadas únicamente en los últimos 50 eventos almacenados en `recent_events`. Este método acepta `custom_weights` para sobreescribir los pesos por defecto:
+
+```python
+def get_recent_affinities(self, user_id, limit=50, custom_weights=None):
+    weights = custom_weights if custom_weights is not None else AFFINITY_WEIGHTS
+    raw = self.r.lrange(f"user:{user_id}:recent_events", 0, limit - 1)
+    affinities = {cat: 0.0 for cat in CATEGORY_IDS}
+    for entry in raw:
+        event = json.loads(entry)
+        event_type = event.get("event_type", "")
+        category = event.get("category", "")
+        if category in affinities and event_type in weights:
+            affinities[category] += weights[event_type]
+    return affinities
+```
+
+Esto permite al recommender mezclar afinidades históricas y recientes con elasticidad configurable.
 
 ### Feature Store Offline
 
@@ -779,12 +807,61 @@ score = 0.30 * P(watch_complete) + 0.25 * P(like) + 0.30 * P(share) - 0.15 * P(s
 
 ---
 
+## Elasticity Blending (Adaptación en Tiempo Real)
+
+El sistema usa dos capas de afinidades para personalizar el feed:
+
+1. **Afinidades históricas** (largo plazo): Acumuladas en el sorted set `category_affinity` de Redis. Crecen lentamente con cada interacción procesada por el event consumer. Reflejan el perfil a largo plazo del usuario.
+
+2. **Afinidades recientes** (corto plazo): Computadas on-the-fly de los últimos 50 eventos en `recent_events`. Reflejan las interacciones de la sesión actual. Aceptan custom weights por tipo de señal.
+
+El parámetro **elasticity** (0-100) controla la mezcla:
+
+```
+α = elasticity / 100
+effective = (1 - α) × normalize(historical) + α × normalize(recent)
+```
+
+- `elasticity = 0` → Feed depende 100% del perfil histórico (lento, estable)
+- `elasticity = 50` → Balance 50/50 entre historial y sesión actual
+- `elasticity = 100` → Feed depende 100% de las últimas interacciones (máxima reactividad)
+
+Ambas capas se normalizan a [0,1] antes de mezclar para que tengan escalas comparables. Si no hay eventos recientes con señal, se usa 100% historial como fallback.
+
+### Signal Weights configurables
+
+Los pesos de cada tipo de señal se pueden ajustar dinámicamente:
+
+| Señal | Default (API) | Default (Frontend) | Rango |
+|---|---|---|---|
+| like | 1.0 | 3.0 | 0–10 |
+| share | 1.5 | 5.0 | 0–10 |
+| save | 1.0 | 3.0 | 0–10 |
+| skip | -0.3 | -0.5 | -10–0 |
+| impression | 0.0 | 0.0 | -1–1 |
+| view | 0.0 | 0.0 | -1–1 |
+
+**Nota:** El frontend usa defaults más agresivos que el API para que la demo sea más impactante. Los defaults del API son más conservadores para uso programático.
+
+### Score final del recommender
+
+El score final combina tres señales:
+
+```
+final_score = 0.6 × affinity_score + 0.25 × ml_score + 0.15 × quality
+```
+
+Donde `affinity_score` se calcula de las **afinidades efectivas** (blended), `ml_score` viene del modelo multi-task de ranking, y `quality` es el quality_score del contenido.
+
+---
+
 ## Re-ranking
 
-1. **Diversidad (MMR)**: `adjusted = 0.7 * score - 0.3 * max_sim_to_selected`
-2. **Filtrar ya visto**: Excluir `recent_views` del usuario
-3. **Fatiga de creador**: Máximo 2 items del mismo creador por batch de 20
-4. **Exploración**: 15% de items son aleatorios (para descubrir nuevos intereses)
+1. **Filtrar ya visto**: Excluir `recent_views` del usuario (últimos 200 items)
+2. **Diversidad (MMR)**: `adjusted = (1 - diversity_weight) * score - diversity_weight * category_penalty`
+3. **Fatiga de creador**: Máximo 2 items del mismo creador por batch
+4. **Exploración**: 15% de items son aleatorios de categorías no dominantes (para descubrir nuevos intereses)
+5. **Límite de categoría**: Máximo 40% del batch puede ser de la misma categoría
 
 ---
 
@@ -793,23 +870,41 @@ score = 0.30 * P(watch_complete) + 0.25 * P(like) + 0.30 * P(share) - 0.15 * P(s
 | Method | Path | Descripción |
 |---|---|---|
 | `GET` | `/health` | Status del sistema |
-| `GET` | `/feed/{user_id}?page=1&size=20` | Feed personalizado |
+| `GET` | `/feed/{user_id}?page=1&size=6&elasticity=50&w_like=1.0&...` | Feed personalizado con elasticity y signal weights |
+| `GET` | `/users` | Lista de usuarios agrupados por arquetipo (para UserSelector) |
 | `POST` | `/events/batch` | Recibir interacciones |
 | `GET` | `/debug/user/{user_id}/features` | Features actuales (para DebugPanel) |
-| `GET` | `/debug/user/{user_id}/affinity` | Afinidades por categoría |
+| `GET` | `/debug/user/{user_id}/affinity?elasticity=50&w_like=1.0&...` | Afinidades raw + effective blended |
 | `GET` | `/content/{content_id}` | Metadata de un contenido |
 | `GET` | `/static/images/{filename}` | Imágenes estáticas |
 
+### GET /feed/{user_id} — parámetros
+
+| Parámetro | Tipo | Default | Rango | Descripción |
+|---|---|---|---|---|
+| `page` | int | 1 | ≥1 | Página de paginación |
+| `size` | int | 6 | 1–50 | Items por batch (tamaño configurable) |
+| `elasticity` | float | 50.0 | 0–100 | Peso de afinidades recientes vs históricas |
+| `w_like` | float | 1.0 | 0–10 | Peso de señal "like" en afinidades recientes |
+| `w_share` | float | 1.5 | 0–10 | Peso de señal "share" |
+| `w_save` | float | 1.0 | 0–10 | Peso de señal "save" |
+| `w_skip` | float | -0.3 | -10–0 | Peso de señal "skip" |
+| `w_impression` | float | 0.0 | -1–1 | Peso de señal "impression" |
+| `w_view` | float | 0.0 | -1–1 | Peso de señal "view" |
+
 ### GET /feed/{user_id} — flujo interno
 
-1. Obtener user features de Redis (~2ms)
-2. Calcular user embedding (del category_affinity)
-3. Buscar 200 candidatos en FAISS (~5ms)
-4. Filtrar ya vistos
-5. Obtener item features de Redis (~10ms batch)
-6. Ranking model → scores (~15ms)
-7. Re-ranking diversidad (~5ms)
-8. Retornar top 20 con metadata
+1. Obtener user features de Redis (~2ms) → afinidades históricas (category_affinity sorted set)
+2. Si elasticity > 0: computar afinidades recientes (últimos 50 eventos con custom weights)
+3. Mezclar afinidades: `effective = (1 - α) × normalize(historical) + α × normalize(recent)` donde `α = elasticity / 100`
+4. Calcular user embedding (de las afinidades **efectivas**)
+5. Generar 200 candidatos por affinity-weighted sampling (+ FAISS fallback)
+6. Filtrar ya vistos
+7. Obtener item features de Redis (~10ms batch)
+8. Ranking model → scores (~15ms)
+9. Combinar: `0.6 × affinity_score + 0.25 × ml_score + 0.15 × quality`
+10. Re-ranking diversidad + exploración (~5ms)
+11. Paginar y retornar batch de `size` items
 
 ### GET /feed response
 
@@ -832,12 +927,15 @@ score = 0.30 * P(watch_complete) + 0.25 * P(like) + 0.30 * P(share) - 0.15 * P(s
   "debug": {
     "candidates_generated": 200,
     "after_filtering": 165,
-    "latency_ms": 32
+    "latency_ms": 32,
+    "elasticity": 50.0
   }
 }
 ```
 
 ### GET /debug/user/{user_id}/affinity response
+
+Acepta los mismos parámetros de elasticity y signal weights que `/feed`. Retorna afinidades raw (acumulado histórico) y effective (blended con recientes):
 
 ```json
 {
@@ -846,6 +944,11 @@ score = 0.30 * P(watch_complete) + 0.25 * P(like) + 0.30 * P(share) - 0.15 * P(s
     {"category": "cocina", "score": 12.5, "color": "#FF6B35"},
     {"category": "tech", "score": 8.3, "color": "#4ECDC4"},
     {"category": "deportes", "score": -2.1, "color": "#90EE90"}
+  ],
+  "effective_affinities": [
+    {"category": "cocina", "score": 78.3, "color": "#FF6B35"},
+    {"category": "humor", "score": 62.1, "color": "#FFA07A"},
+    {"category": "tech", "score": 45.0, "color": "#4ECDC4"}
   ],
   "recent_events": [
     {"event_type": "like", "content_id": "c_00123", "category": "cocina", "ago_sec": 5},
@@ -864,53 +967,83 @@ score = 0.30 * P(watch_complete) + 0.25 * P(like) + 0.30 * P(share) - 0.15 * P(s
 
 ## Frontend
 
+### Estado global (App.jsx)
+
+El componente raíz maneja el estado de configuración que afecta tanto al Feed como al DebugPanel:
+
+```javascript
+const DEFAULT_SIGNAL_WEIGHTS = {
+  like: 3.0,      // Peso alto: interacción explícita fuerte
+  share: 5.0,     // Peso máximo: señal más fuerte de afinidad
+  save: 3.0,      // Peso alto: intención de consumo futuro
+  skip: -0.5,     // Penalización leve: scroll rápido
+  impression: 0.0, // Deshabilitado: genera ruido en batches pequeños
+  view: 0.0,       // Deshabilitado: genera ruido en batches pequeños
+};
+
+// Estado:
+// - userId (null | string)
+// - elasticity (0-100, default 70) — cuánto pesan las interacciones recientes
+// - batchSize (2-20, default 6) — items por página
+// - signalWeights (objeto con pesos por tipo de interacción)
+```
+
+**Nota sobre defaults para demo:** Los defaults están afinados para que la adaptación sea visible rápidamente. Elasticity 70 da más peso a las interacciones recientes. Batch size 6 permite que pocas interacciones cambien el siguiente batch. Impression y view en 0 evitan que el mero scroll cuente como señal de interés.
+
 ### Componentes
 
 #### Feed.jsx
-- Layout: contenido central + DebugPanel a la derecha
-- Scroll infinito vertical (cargar 20 items por página)
-- Al llegar al 80% del scroll → GET /feed/{user_id}?page=N+1
+- Layout: **single column** (`max-w-lg mx-auto`, `space-y-4`) — un post por fila para evitar impresiones falsas en cards adyacentes
+- Scroll infinito vertical (cargar `batchSize` items por página, default 6)
+- Al llegar al fondo → GET `/feed/{user_id}?page=N+1&size={batchSize}&elasticity={elasticity}&w_like=...`
+- Pasa todos los parámetros de configuración al API: elasticity, batchSize, signalWeights
+- Se resetea completamente cuando cambia userId o cualquier parámetro de configuración
 - Cada ContentCard observada con IntersectionObserver
 
 #### ContentCard.jsx
-- Imagen placeholder (400x500)
-- Badge de categoría con su color
-- Título y descripción
-- Nombre del creador y avatar placeholder
+- Imagen placeholder con aspect ratio **16:9** (`aspect-[16/9]`) — más compacto para single column
+- Badge de categoría con su color (de `category_color` del API)
+- Badge "Explorar" opcional cuando `reason === "exploration"` (items de exploración del reranker)
+- Título y nombre del creador + duración
 - InteractionBar debajo
-- Animación sutil al entrar al viewport (fade in)
+- Animación de entrada con Framer Motion: fade in + slide up (delay por índice * 0.05s)
 
 #### InteractionBar.jsx
-- Botones: ❤️ Like | 🔗 Share | 🔖 Save | 🚫 Not Interested
-- Click → emitir evento al tracker + feedback visual (cambio de color, animación)
-- Estado local para mostrar si ya dio like/save
+- Botones: ❤ Like | → Share | ★ Save | ⊘ Not Interested
+- Click → emitir evento al tracker + feedback visual (cambio de color, animación con Framer Motion whileTap)
+- Estado local para toggle de like/save (filled vs outline)
 
-#### DebugPanel.jsx (panel lateral derecho, siempre visible)
-- Polling cada 3 segundos a `GET /debug/user/{user_id}/affinity`
+#### DebugPanel.jsx (panel lateral derecho, siempre visible en lg+)
+- Polling cada 3 segundos a `GET /debug/user/{user_id}/affinity` con parámetros de config
+- **Custom RangeSlider**: componente con track fill visible + thumb circle arrastrable usando div overlays sobre input[type=range] nativo invisible. Esto resuelve la inconsistencia cross-browser de estilar sliders nativos con CSS.
 - Secciones:
-  1. **Afinidades por categoría**: Barras horizontales con color de categoría, score numérico, que se mueven en tiempo real
-  2. **Últimas interacciones**: Lista de los últimos 10 eventos con ícono del tipo
-  3. **Stats de sesión**: Items vistos, likes, skips, tiempo
-  4. **Feed composition**: Pie chart o barras mostrando la distribución de categorías del último batch servido
+  1. **Panel de configuración** (colapsable con toggle):
+     - **Elasticidad** (0-100, step 5): slider con color-coding (azul→cyan→amarillo→naranja→rojo según intensidad)
+     - **Tamaño de batch** (2-20): items por carga de feed
+     - **Signal weights**: sliders individuales para like, share, save, skip, view, impression con colores por tipo (verde positivo, rojo negativo, gris neutro)
+  2. **Afinidades por categoría**: Toggle entre "Lo que usa el Feed" (effective, blended) y "Historial Acumulado" (raw). Barras horizontales animadas con Framer Motion, color de categoría, score numérico
+  3. **Últimas interacciones**: Lista de los últimos 10 eventos con ícono del tipo (❤ like, → share, ★ save, ↓ skip, 👁 view, ⊘ not_interested)
+  4. **Stats de sesión**: Items vistos (24h), likes dados, skips
 
 #### UserSelector.jsx
-- Dropdown con los 50 usuarios de prueba, agrupados por arquetipo
+- Dropdown con los 50 usuarios de prueba, agrupados por arquetipo (optgroup)
 - Al cambiar → recargar feed completo para ese usuario
-- Mostrar el arquetipo del usuario seleccionado
+- Badge con el arquetipo del usuario seleccionado
 
 ### Experiencia de demo esperada
 
 1. Abrir `http://localhost:3000`
-2. Seleccionar un usuario "limpio" (nuevo, sin interacciones de sesión)
-3. Feed muestra contenido diverso (exploración inicial)
-4. Empezar a dar like a todo lo de "Cocina" y skipear rápido "Deportes"
-5. En el DebugPanel ver en tiempo real:
-   - Barra de "Cocina" crece
-   - Barra de "Deportes" decrece
-6. Scroll down para pedir más contenido
-7. Nuevo batch: proporcionalmente más "Cocina", menos "Deportes"
-8. En 2-3 scrolls el feed converge claramente a los intereses expresados
-9. Cambiar a otro usuario → feed totalmente diferente según su arquetipo
+2. Seleccionar un usuario (ej: "Gamer") del dropdown
+3. Feed muestra contenido sesgado al arquetipo con algo de diversidad (exploración)
+4. Subir elasticidad a 80-90% en el panel de configuración
+5. Empezar a dar like/save a contenido de "Humor" y scrollear rápido el de "Gaming"
+6. En el DebugPanel con "Lo que usa el Feed" activo:
+   - Barra de "Humor" crece rápidamente
+   - Barra de "Gaming" disminuye
+7. Scroll down para pedir más contenido (solo 6 items por batch)
+8. Nuevo batch: proporcionalmente más "Humor", menos "Gaming" — el cambio es visible en 1-2 scrolls
+9. Ajustar signal weights para experimentar: subir share a 8.0, bajar like a 1.0
+10. Cambiar a otro usuario → feed totalmente diferente según su arquetipo
 
 ---
 
@@ -954,6 +1087,7 @@ docker compose exec redis redis-cli
 > ZREVRANGE user:u_001:category_affinity 0 -1 WITHSCORES
 > HGETALL user:u_001:counts_24h
 > LRANGE user:u_001:recent_views 0 9
+> LRANGE user:u_001:recent_events 0 4
 
 # Inspeccionar PostgreSQL
 docker compose exec postgres psql -U recsys -d recommendations
@@ -966,23 +1100,31 @@ docker compose exec kafka kafka-topics --bootstrap-server localhost:9092 --list
 
 ---
 
+## Documentación adicional
+
+- **`docs/personalization-diagram.html`** — Diagrama interactivo HTML self-contained (sin dependencias externas) con 6 tabs que explican todo el pipeline de personalización: Flow Overview, Feature Store, Candidates, Ranking Model, Re-ranking, y un Affinity Simulator interactivo. Abrir directamente en un navegador.
+
+---
+
 ## Orden de Implementación
 
 1. **`scripts/generate_data.py`** — Datos sintéticos (usuarios, contenido, imágenes, interacciones)
 2. **`app/db/`** — Modelos SQLAlchemy + conexión PostgreSQL
 3. **`scripts/seed_database.py`** — Poblar la DB
-4. **`app/core/feature_store.py`** — Feature store con Redis
+4. **`app/core/feature_store.py`** — Feature store con Redis (incluyendo `get_recent_affinities`)
 5. **`scripts/warmup_features.py`** — Pre-popular Redis con features históricas
 6. **`scripts/train_model.py`** — Entrenar Two-Tower y Ranking model
 7. **`scripts/build_faiss_index.py`** — Construir índice FAISS
-8. **`app/core/candidate_gen.py`** — Generación de candidatos
+8. **`app/core/candidate_gen.py`** — Generación de candidatos (affinity-weighted + FAISS)
 9. **`app/core/ranking_model.py`** — Cargar y servir modelo de ranking
-10. **`app/core/reranker.py`** — Lógica de re-ranking
-11. **`app/core/recommender.py`** — Orquestador completo
-12. **`app/api/routes/feed.py`** — Endpoint de feed
-13. **`app/api/routes/events.py`** — Endpoint de eventos
-14. **`app/api/routes/debug.py`** — Endpoints de debug para el panel
-15. **`app/workers/event_consumer.py`** — Kafka consumer
-16. **Frontend**: Feed → ContentCard → InteractionBar → useFeedTracker → DebugPanel → UserSelector
-17. **Docker**: Dockerfiles, docker-compose.yml
-18. **Testing e2e**: Scrollear, interactuar, verificar adaptación en el DebugPanel
+10. **`app/core/reranker.py`** — Lógica de re-ranking (MMR + exploración + creator fatigue)
+11. **`app/core/recommender.py`** — Orquestador con elasticity blending
+12. **`app/api/routes/feed.py`** — Endpoint de feed + users + content
+13. **`app/api/routes/events.py`** — Endpoint de eventos + Kafka producer
+14. **`app/api/routes/debug.py`** — Endpoints de debug con effective + raw affinities
+15. **`app/workers/event_consumer.py`** — Kafka consumer (actualiza Redis + PostgreSQL)
+16. **Frontend**: Feed (single column) → ContentCard (16:9) → InteractionBar → useFeedTracker → DebugPanel (config sliders + effective/raw toggle) → UserSelector
+17. **Docker**: Dockerfiles, docker-compose.yml (8 servicios, Kafka como infraestructura Docker)
+18. **Testing e2e**: Scrollear, interactuar, verificar adaptación rápida con elasticidad alta
+
+**Nota:** No se incluye carpeta `tests/` ni `kafka/` en el proyecto. Las pruebas son manuales (POC scope). Kafka corre como servicios Docker (kafka + zookeeper), sin código custom — el producer está en `events.py` y el consumer en `event_consumer.py`.
