@@ -72,14 +72,34 @@ docker compose up -d
 1. Seleccionar un usuario del dropdown (agrupados por arquetipo: Foodie, Gamer, Fitness, Creative, Explorer)
 2. Abrir el panel de configuración (sidebar derecho) y subir **Elasticidad** a 80-90%
 3. Dar like/save a contenido de una categoría diferente al arquetipo del usuario
-4. Observar las barras de afinidad cambiar en tiempo real (toggle "Lo que usa el Feed")
+4. Observar las barras de afinidad cambiar en tiempo real (tabs "Lo que usa el Feed" / "Historial Acumulado")
 5. Hacer scroll — el siguiente batch refleja las nuevas preferencias
+
+### Tipos de interacción
+
+El sistema rastrea 7 tipos de interacción. Algunas son manuales (botones) y otras automáticas (basadas en scroll):
+
+| Interacción | Cómo se genera | Peso default | Descripción |
+|-------------|---------------|-------------|-------------|
+| **Like** ❤️ | Click en botón "Me gusta" | +3.0 | Señal positiva explícita |
+| **Share** 📤 | Click en botón "Compartir" | +5.0 | Señal positiva más fuerte (intención de difundir) |
+| **Save** 💾 | Click en botón "Guardar" | +3.0 | Señal positiva explícita |
+| **Not Interested** 🚫 | Click en botón ⊘ (último botón de cada card) | -2.0 | Señal negativa explícita, penaliza la categoría |
+| **Impression** 👁️ | Automática — cuando ≥50% de la card es visible en el viewport | 0.0 | Registra que el contenido se mostró al usuario |
+| **View** 📊 | Automática — cuando la card sale del viewport, registra el tiempo que estuvo visible | 0.0 | Incluye `watch_duration_ms` como metadata |
+| **Skip** ⏭️ | Automática — si la card estuvo visible menos de 1 segundo antes de salir del viewport | -0.5 | Indica que el usuario scrolleó rápido sin detenerse |
+
+**Notas:**
+- Impression y View tienen peso 0 por default, por lo que no afectan las afinidades a menos que se modifiquen desde el Debug Panel.
+- Skip se genera además del View cuando el tiempo visible es < 1 segundo.
+- Todos los pesos son configurables en tiempo real desde el panel de "Pesos de Señales" en el sidebar.
 
 ### Configuración del Debug Panel
 
 - **Elasticidad** (0-100): Cuánto pesan las interacciones recientes vs el historial. 0 = solo historial, 100 = solo recientes.
 - **Tamaño de batch** (2-20): Items por carga de feed. Batches pequeños = adaptación más rápida.
-- **Signal weights**: Peso de cada tipo de interacción (like, share, save, skip, impression, view).
+- **Pesos de señales**: Peso de cada tipo de interacción. Controlan cuánto impacta cada acción las afinidades por categoría.
+- **Tabs de afinidad**: "Lo que usa el Feed" muestra las afinidades efectivas (mezcla de historial + recientes). "Historial Acumulado" muestra los scores raw acumulados en Redis.
 
 ## Arquitectura
 
