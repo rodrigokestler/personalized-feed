@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+node_modules/
+dist/
+data/images/
+data/synthetic/
+models/trained/*.pt
+*.egg-info/
+.venv/
+.pytest_cache/
+.DS_Store
+.claude/

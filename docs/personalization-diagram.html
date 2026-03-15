@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Personalización — Diagrama Interactivo</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --border: #334155;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent: #7c3aed;
+            --accent-light: #a78bfa;
+            --green: #10b981;
+            --blue: #3b82f6;
+            --orange: #f59e0b;
+            --red: #ef4444;
+            --pink: #ec4899;
+            --cyan: #06b6d4;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 40px 20px 20px;
+            position: relative;
+        }
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-light), var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* Navigation tabs */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 20px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100;
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-tab {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            user-select: none;
+        }
+        .nav-tab:hover {
+            background: var(--bg-card-hover);
+            color: var(--text);
+        }
+        .nav-tab.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+        .nav-tab .tab-num {
+            display: inline-block;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+            text-align: center;
+            line-height: 22px;
+            font-size: 0.75rem;
+            margin-right: 6px;
+        }
+
+        /* Content sections */
+        .section {
+            display: none;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+            animation: fadeIn 0.4s ease;
+        }
+        .section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Overview flow diagram */
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+            padding: 20px 0;
+        }
+
+        .flow-stage {
+            width: 100%;
+            max-width: 900px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 28px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .flow-stage:hover {
+            border-color: var(--accent-light);
+            transform: scale(1.01);
+            box-shadow: 0 4px 20px rgba(124, 58, 237, 0.15);
+        }
+        .flow-stage .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 10px;
+        }
+        .flow-stage .stage-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        .flow-stage .stage-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+        .flow-stage .stage-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .flow-stage .stage-detail {
+            display: none;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+        }
+        .flow-stage.expanded .stage-detail {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        .flow-stage .expand-hint {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        .flow-stage.expanded .expand-hint {
+            transform: translateY(-50%) rotate(180deg);
+        }
+
+        .flow-arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 0;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+        .flow-arrow .arrow-line {
+            width: 2px;
+            height: 20px;
+            background: linear-gradient(to bottom, var(--accent-light), var(--cyan));
+            opacity: 0.5;
+        }
+        .flow-arrow svg {
+            width: 16px;
+            height: 16px;
+            fill: var(--accent-light);
+            opacity: 0.6;
+        }
+        .flow-arrow .arrow-label {
+            color: var(--accent-light);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* Color coding for stages */
+        .stage-user .stage-icon { background: rgba(16, 185, 129, 0.15); color: var(--green); }
+        .stage-events .stage-icon { background: rgba(245, 158, 11, 0.15); color: var(--orange); }
+        .stage-features .stage-icon { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+        .stage-candidates .stage-icon { background: rgba(59, 130, 246, 0.15); color: var(--blue); }
+        .stage-ranking .stage-icon { background: rgba(124, 58, 237, 0.15); color: var(--accent-light); }
+        .stage-reranking .stage-icon { background: rgba(236, 72, 153, 0.15); color: var(--pink); }
+        .stage-feed .stage-icon { background: rgba(6, 182, 212, 0.15); color: var(--cyan); }
+
+        /* Detail cards grid */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .detail-card {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            padding: 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .detail-card h4 {
+            font-size: 0.85rem;
+            color: var(--accent-light);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .detail-card .val {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: white;
+        }
+        .detail-card .desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Weights visualization */
+        .weight-bar-container {
+            margin: 8px 0;
+        }
+        .weight-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+        }
+        .weight-bar-label .wbl-name { color: var(--text); font-weight: 600; }
+        .weight-bar-label .wbl-val { color: var(--accent-light); }
+        .weight-bar-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .weight-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        /* Feature store keys table */
+        .redis-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin-top: 12px;
+        }
+        .redis-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: rgba(124, 58, 237, 0.1);
+            border-bottom: 1px solid var(--border);
+            color: var(--accent-light);
+            font-weight: 600;
+        }
+        .redis-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            color: var(--text-muted);
+        }
+        .redis-table tr:hover td {
+            background: rgba(255,255,255,0.02);
+        }
+        .redis-key {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            color: var(--cyan);
+            font-size: 0.82rem;
+        }
+        .redis-type {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .redis-type.zset { background: rgba(245, 158, 11, 0.15); color: var(--orange); }
+        .redis-type.list { background: rgba(16, 185, 129, 0.15); color: var(--green); }
+        .redis-type.str { background: rgba(59, 130, 246, 0.15); color: var(--blue); }
+        .redis-type.hash { background: rgba(236, 72, 153, 0.15); color: var(--pink); }
+
+        /* Neural network diagram */
+        .nn-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 20px 0;
+        }
+        .nn-layer {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 800px;
+        }
+        .nn-layer-label {
+            width: 120px;
+            text-align: right;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .nn-layer-visual {
+            flex: 1;
+            display: flex;
+            gap: 3px;
+            align-items: center;
+        }
+        .nn-neuron {
+            height: 28px;
+            border-radius: 4px;
+            min-width: 3px;
+            transition: all 0.3s;
+        }
+        .nn-neuron:hover {
+            opacity: 0.8;
+            transform: scaleY(1.3);
+        }
+        .nn-layer-dim {
+            width: 60px;
+            text-align: left;
+            font-size: 0.75rem;
+            color: var(--accent-light);
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .nn-connector {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nn-connector-label {
+            width: 120px;
+            flex-shrink: 0;
+        }
+        .nn-connector-line {
+            flex: 1;
+            height: 20px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nn-connector-line::before {
+            content: '';
+            position: absolute;
+            left: 10%;
+            right: 10%;
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--accent-light) 30%, var(--accent-light) 70%, transparent);
+            opacity: 0.3;
+        }
+        .nn-connector-text {
+            background: var(--bg);
+            padding: 0 10px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            position: relative;
+            z-index: 1;
+        }
+        .nn-connector-dim { width: 60px; flex-shrink: 0; }
+
+        /* Towers */
+        .towers-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .tower-card {
+            flex: 1;
+            min-width: 200px;
+            max-width: 250px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .tower-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        .tower-emoji { font-size: 2rem; margin-bottom: 10px; }
+        .tower-name { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+        .tower-pred { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 12px; }
+        .tower-weight {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        /* Affinity simulator */
+        .simulator-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 20px;
+        }
+        @media (max-width: 768px) {
+            .simulator-container { grid-template-columns: 1fr; }
+        }
+        .sim-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .sim-panel h3 {
+            font-size: 1rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .sim-event-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            margin: 4px;
+        }
+        .sim-event-btn:hover { background: var(--bg-card-hover); }
+        .sim-event-btn.like:hover { border-color: var(--green); color: var(--green); }
+        .sim-event-btn.share:hover { border-color: var(--blue); color: var(--blue); }
+        .sim-event-btn.skip:hover { border-color: var(--orange); color: var(--orange); }
+        .sim-event-btn.not-interested:hover { border-color: var(--red); color: var(--red); }
+
+        .sim-category-select {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+        .sim-category-select:focus {
+            outline: none;
+            border-color: var(--accent-light);
+        }
+
+        .sim-affinity-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 6px 0;
+        }
+        .sim-aff-name {
+            width: 80px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            text-align: right;
+        }
+        .sim-aff-track {
+            flex: 1;
+            height: 20px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .sim-aff-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease, background 0.3s;
+            min-width: 2px;
+        }
+        .sim-aff-val {
+            width: 50px;
+            font-size: 0.82rem;
+            color: var(--text);
+            font-weight: 600;
+            text-align: right;
+            font-family: 'SF Mono', monospace;
+        }
+
+        .sim-event-log {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 12px;
+        }
+        .sim-event-entry {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            font-size: 0.82rem;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .sim-event-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            flex-shrink: 0;
+        }
+
+        .sim-reset-btn {
+            padding: 8px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            margin-top: 12px;
+        }
+        .sim-reset-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--red);
+            border-color: var(--red);
+        }
+
+        /* Reranker visualization */
+        .reranker-stages {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .reranker-stage {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            transition: all 0.3s;
+        }
+        .reranker-stage:hover {
+            border-color: var(--accent-light);
+        }
+        .rr-number {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .rr-content h4 {
+            font-size: 1rem;
+            margin-bottom: 6px;
+        }
+        .rr-content p {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+        .rr-formula {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 0.82rem;
+            color: var(--cyan);
+            border-left: 3px solid var(--accent);
+        }
+
+        /* Animated data packet */
+        .data-packet {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-family: monospace;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Section titles */
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        .section-desc {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 24px;
+            max-width: 700px;
+        }
+
+        /* Score blend visual */
+        .score-blend {
+            display: flex;
+            gap: 0;
+            height: 40px;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 16px 0;
+        }
+        .score-segment {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: white;
+            transition: flex 0.5s;
+        }
+
+        /* Highlight code */
+        .code-inline {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            background: rgba(124, 58, 237, 0.12);
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.84rem;
+            color: var(--accent-light);
+        }
+
+        /* Animated flow line */
+        .animated-flow {
+            position: relative;
+            overflow: hidden;
+        }
+        .animated-flow::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(124, 58, 237, 0.1), transparent);
+            animation: flowAnim 3s infinite;
+        }
+        @keyframes flowAnim {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        /* Category colors */
+        .cat-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            background: #000;
+            color: var(--text);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .pipeline-latency {
+            display: flex;
+            gap: 0;
+            margin-top: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 36px;
+        }
+        .latency-segment {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: filter 0.2s;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .latency-segment:hover {
+            filter: brightness(1.2);
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Sistema de Recomendación Personalizado</h1>
+    <p>Diagrama interactivo del flujo completo de personalización: desde la interacción del usuario hasta el feed adaptado en tiempo real.</p>
+</div>
+
+<div class="nav-tabs" id="navTabs">
+    <div class="nav-tab active" data-tab="overview">
+        <span class="tab-num">1</span>Flujo General
+    </div>
+    <div class="nav-tab" data-tab="features">
+        <span class="tab-num">2</span>Feature Store
+    </div>
+    <div class="nav-tab" data-tab="candidates">
+        <span class="tab-num">3</span>Candidatos
+    </div>
+    <div class="nav-tab" data-tab="ranking">
+        <span class="tab-num">4</span>Modelo de Ranking
+    </div>
+    <div class="nav-tab" data-tab="reranking">
+        <span class="tab-num">5</span>Re-ranking
+    </div>
+    <div class="nav-tab" data-tab="simulator">
+        <span class="tab-num">6</span>Simulador
+    </div>
+</div>
+
+<!-- =================== SECTION 1: OVERVIEW =================== -->
+<div class="section active" id="sec-overview">
+    <div class="section-title">Flujo General del Pipeline</div>
+    <div class="section-desc">
+        Haz clic en cada etapa para expandir los detalles. El pipeline completo se ejecuta en ~35ms por request.
+    </div>
+
+    <!-- Latency bar -->
+    <div style="margin-bottom: 30px;">
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 600;">
+            ⏱️ Distribución de Latencia (~35ms total)
+        </div>
+        <div class="pipeline-latency">
+            <div class="latency-segment" style="flex: 5; background: var(--green);" title="Cache: ~5ms">Cache 5ms</div>
+            <div class="latency-segment" style="flex: 2; background: var(--blue);" title="Redis: ~2ms">Redis</div>
+            <div class="latency-segment" style="flex: 3; background: var(--orange);" title="Candidatos: ~3ms">Cand.</div>
+            <div class="latency-segment" style="flex: 2; background: var(--red);" title="Item Stats: ~2ms">Stats</div>
+            <div class="latency-segment" style="flex: 5; background: var(--accent);" title="Features: ~5ms">Features</div>
+            <div class="latency-segment" style="flex: 10; background: var(--pink);" title="ML Score: ~10ms">ML Score 10ms</div>
+            <div class="latency-segment" style="flex: 5; background: var(--cyan);" title="Rerank: ~5ms">Rerank</div>
+            <div class="latency-segment" style="flex: 2; background: #6366f1;" title="Response: ~2ms">Resp.</div>
+        </div>
+    </div>
+
+    <div class="flow-container">
+        <!-- User Interaction -->
+        <div class="flow-stage stage-user" onclick="toggleStage(this)">
+            <div class="stage-header">
+                <div class="stage-icon">👤</div>
+                <div>
+                    <div class="stage-title">Interacción del Usuario</div>
+                    <div class="stage-subtitle">El usuario hace scroll, da like, comparte o salta contenido</div>
+                </div>
+            </div>
+            <span class="expand-hint">▼</span>
+            <div class="stage-detail">
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>Tipos de Evento</h4>
+                        <div style="line-height: 2">
+                            <span class="badge" style="background: rgba(16,185,129,0.15); color: var(--green);">👁️ impression</span>
+                            <span class="badge" style="background: rgba(59,130,246,0.15); color: var(--blue);">👀 view</span>
+                            <span class="badge" style="background: rgba(124,58,237,0.15); color: var(--accent-light);">❤️ like</span>
+                            <span class="badge" style="background: rgba(6,182,212,0.15); color: var(--cyan);">📤 share</span>
+                            <span class="badge" style="background: rgba(245,158,11,0.15); color: var(--orange);">⏭️ skip</span>
+                            <span class="badge" style="background: rgba(239,68,68,0.15); color: var(--red);">🚫 not_interested</span>
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Tracking (IntersectionObserver)</h4>
+                        <div class="desc">
+                            • <strong>impression</strong>: elemento visible al 50%<br>
+                            • <strong>view</strong>: visible >3 segundos<br>
+                            • <strong>skip</strong>: visible <3s y sale del viewport<br>
+                            • Buffer de 3s para batch de eventos<br>
+                            • Flush en <code class="code-inline">visibilitychange</code> y <code class="code-inline">beforeunload</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow">
+            <div class="arrow-line"></div>
+            <svg viewBox="0 0 16 16"><path d="M8 12l-6-6h12z"/></svg>
+            <div class="arrow-label">POST /events/batch</div>
+        </div>
+
+        <!-- Event Processing -->
+        <div class="flow-stage stage-events" onclick="toggleStage(this)">
+            <div class="stage-header">
+                <div class="stage-icon">⚡</div>
+                <div>
+                    <div class="stage-title">Procesamiento de Eventos</div>
+                    <div class="stage-subtitle">Enriquecimiento → Kafka → Consumer → Redis + PostgreSQL</div>
+                </div>
+            </div>
+            <span class="expand-hint">▼</span>
+            <div class="stage-detail">
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>API → Kafka (async)</h4>
+                        <div class="desc">
+                            1. Recibe batch de eventos via HTTP POST<br>
+                            2. Enriquece: agrega <code class="code-inline">category</code> desde DB<br>
+                            3. Publica a Kafka topic <code class="code-inline">user_interactions</code><br>
+                            4. Particionado por <code class="code-inline">user_id</code> (orden garantizado)<br>
+                            5. Respuesta inmediata (&lt;10ms)
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Consumer → Redis + PostgreSQL</h4>
+                        <div class="desc">
+                            1. Consume mensajes del topic<br>
+                            2. Actualiza Redis en tiempo real via <code class="code-inline">FeatureStore.process_event()</code><br>
+                            3. Persiste en tabla <code class="code-inline">Interaction</code><br>
+                            4. Commit batch cada 50 eventos<br>
+                            5. 30 reintentos de conexión con 2s delay
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow">
+            <div class="arrow-line"></div>
+            <svg viewBox="0 0 16 16"><path d="M8 12l-6-6h12z"/></svg>
+            <div class="arrow-label">Feature Store actualizado</div>
+        </div>
+
+        <!-- Feature Store -->
+        <div class="flow-stage stage-features" onclick="toggleStage(this)">
+            <div class="stage-header">
+                <div class="stage-icon">🗄️</div>
+                <div>
+                    <div class="stage-title">Feature Store (Redis)</div>
+                    <div class="stage-subtitle">Afinidades por categoría, vistas recientes, watch %, contadores 24h</div>
+                </div>
+            </div>
+            <span class="expand-hint">▼</span>
+            <div class="stage-detail">
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>Pesos de Afinidad</h4>
+                        <div class="weight-bar-container">
+                            <div class="weight-bar-label"><span class="wbl-name">📤 Share</span><span class="wbl-val">+1.5</span></div>
+                            <div class="weight-bar-track"><div class="weight-bar-fill" style="width: 75%; background: var(--blue);"></div></div>
+                        </div>
+                        <div class="weight-bar-container">
+                            <div class="weight-bar-label"><span class="wbl-name">❤️ Like</span><span class="wbl-val">+1.0</span></div>
+                            <div class="weight-bar-track"><div class="weight-bar-fill" style="width: 50%; background: var(--green);"></div></div>
+                        </div>
+                        <div class="weight-bar-container">
+                            <div class="weight-bar-label"><span class="wbl-name">💾 Save</span><span class="wbl-val">+1.0</span></div>
+                            <div class="weight-bar-track"><div class="weight-bar-fill" style="width: 50%; background: var(--cyan);"></div></div>
+                        </div>
+                        <div class="weight-bar-container">
+                            <div class="weight-bar-label"><span class="wbl-name">⏭️ Skip</span><span class="wbl-val">-0.3</span></div>
+                            <div class="weight-bar-track"><div class="weight-bar-fill" style="width: 15%; background: var(--orange);"></div></div>
+                        </div>
+                        <div class="weight-bar-container">
+                            <div class="weight-bar-label"><span class="wbl-name">🚫 Not Interested</span><span class="wbl-val">-2.0</span></div>
+                            <div class="weight-bar-track"><div class="weight-bar-fill" style="width: 100%; background: var(--red);"></div></div>
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Datos Almacenados</h4>
+                        <div class="desc">
+                            • <strong>category_affinity</strong>: Sorted Set con score acumulado por categoría<br>
+                            • <strong>recent_views</strong>: Últimos 200 items vistos<br>
+                            • <strong>avg_watch_pct</strong>: Media móvil exponencial (α=0.1)<br>
+                            • <strong>counts_24h</strong>: Contadores con TTL de 24h<br>
+                            • <strong>recent_events</strong>: Últimos 50 eventos (debug)<br>
+                            • <strong>item:stats</strong>: Contadores globales por item
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow">
+            <div class="arrow-line"></div>
+            <svg viewBox="0 0 16 16"><path d="M8 12l-6-6h12z"/></svg>
+            <div class="arrow-label">GET /feed/{user_id}</div>
+        </div>
+
+        <!-- Candidate Generation -->
+        <div class="flow-stage stage-candidates" onclick="toggleStage(this)">
+            <div class="stage-header">
+                <div class="stage-icon">🎯</div>
+                <div>
+                    <div class="stage-title">Etapa 1: Generación de Candidatos</div>
+                    <div class="stage-subtitle">5,000 items → 200 candidatos (muestreo ponderado por afinidad)</div>
+                </div>
+            </div>
+            <span class="expand-hint">▼</span>
+            <div class="stage-detail">
+                <div class="rr-formula">
+                    peso[cat] = afinidad[cat] − min(afinidades) + 0.1 &nbsp;&nbsp;→&nbsp;&nbsp; normalizar a probabilidades
+                </div>
+                <div class="detail-grid" style="margin-top: 16px;">
+                    <div class="detail-card">
+                        <h4>Estrategia Principal</h4>
+                        <div class="desc">
+                            1. Normaliza afinidades a pesos positivos<br>
+                            2. Muestreo ponderado: selecciona categoría según peso<br>
+                            3. Item aleatorio dentro de la categoría<br>
+                            4. Sobremuestrea 2x para manejar duplicados<br>
+                            5. Resultado: 200 candidatos únicos
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Fallback (FAISS)</h4>
+                        <div class="desc">
+                            Si no hay afinidades o catálogo insuficiente:<br>
+                            1. Computa embedding de usuario (128-dim)<br>
+                            2. Búsqueda de vecinos cercanos en índice FAISS<br>
+                            3. IndexFlatIP (inner product) L2-normalizado<br>
+                            4. Embeddings del Two-Tower model
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow">
+            <div class="arrow-line"></div>
+            <svg viewBox="0 0 16 16"><path d="M8 12l-6-6h12z"/></svg>
+            <div class="arrow-label">200 candidatos → filtrar vistos → features</div>
+        </div>
+
+        <!-- Ranking -->
+        <div class="flow-stage stage-ranking" onclick="toggleStage(this)">
+            <div class="stage-header">
+                <div class="stage-icon">🧠</div>
+                <div>
+                    <div class="stage-title">Etapa 2: Ranking (Multi-Task NN)</div>
+                    <div class="stage-subtitle">Vector 144-dim → 3 predicciones → score combinado con afinidad</div>
+                </div>
+            </div>
+            <span class="expand-hint">▼</span>
+            <div class="stage-detail">
+                <div style="margin-bottom: 16px; font-size: 0.9rem;">
+                    <strong>Score Final =</strong>
+                </div>
+                <div class="score-blend">
+                    <div class="score-segment" style="flex: 60; background: linear-gradient(135deg, #7c3aed, #a78bfa);">Afinidad 60%</div>
+                    <div class="score-segment" style="flex: 25; background: linear-gradient(135deg, #3b82f6, #60a5fa);">ML 25%</div>
+                    <div class="score-segment" style="flex: 15; background: linear-gradient(135deg, #10b981, #34d399);">Calidad 15%</div>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; text-align: center;">
+                    <code class="code-inline">combined = 0.6 × aff_score + 0.25 × ml_score + 0.15 × quality</code>
+                </div>
+
+                <div class="towers-container">
+                    <div class="tower-card">
+                        <div class="tower-emoji">👁️</div>
+                        <div class="tower-name">Watch Tower</div>
+                        <div class="tower-pred">P(watch_complete)</div>
+                        <div class="tower-weight" style="background: rgba(6,182,212,0.15); color: var(--cyan);">30%</div>
+                    </div>
+                    <div class="tower-card">
+                        <div class="tower-emoji">❤️</div>
+                        <div class="tower-name">Like Tower</div>
+                        <div class="tower-pred">P(like)</div>
+                        <div class="tower-weight" style="background: rgba(239,68,68,0.15); color: var(--red);">25%</div>
+                    </div>
+                    <div class="tower-card">
+                        <div class="tower-emoji">📤</div>
+                        <div class="tower-name">Share Tower</div>
+                        <div class="tower-pred">P(share)</div>
+                        <div class="tower-weight" style="background: rgba(59,130,246,0.15); color: var(--blue);">30%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow">
+            <div class="arrow-line"></div>
+            <svg viewBox="0 0 16 16"><path d="M8 12l-6-6h12z"/></svg>
+            <div class="arrow-label">Items rankeados → diversidad</div>
+        </div>
+
+        <!-- Re-ranking -->
+        <div class="flow-stage stage-reranking" onclick="toggleStage(this)">
+            <div class="stage-header">
+                <div class="stage-icon">🔀</div>
+                <div>
+                    <div class="stage-title">Etapa 3: Re-ranking (Diversidad + Exploración)</div>
+                    <div class="stage-subtitle">MMR diversity → Creator fatigue → 15% exploración → 40% category cap</div>
+                </div>
+            </div>
+            <span class="expand-hint">▼</span>
+            <div class="stage-detail">
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>MMR (Marginal Relevance)</h4>
+                        <div class="rr-formula" style="margin-top: 0;">
+                            adjusted = (1 - 0.3) × score − 0.3 × cat_penalty
+                        </div>
+                        <div class="desc" style="margin-top: 8px;">
+                            Penaliza categorías repetidas para maximizar diversidad.
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Reglas de Negocio</h4>
+                        <div class="desc">
+                            • <strong>Creator fatigue</strong>: máx. 2 items por creador<br>
+                            • <strong>Exploración</strong>: 15% slots de categorías NO dominantes<br>
+                            • <strong>Category cap</strong>: máx. 40% de una misma categoría<br>
+                            • <strong>Backfill</strong>: rellena si no alcanza el batch_size
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flow-arrow">
+            <div class="arrow-line"></div>
+            <svg viewBox="0 0 16 16"><path d="M8 12l-6-6h12z"/></svg>
+            <div class="arrow-label">20 items personalizados</div>
+        </div>
+
+        <!-- Feed Response -->
+        <div class="flow-stage stage-feed" onclick="toggleStage(this)">
+            <div class="stage-header">
+                <div class="stage-icon">📱</div>
+                <div>
+                    <div class="stage-title">Feed Personalizado</div>
+                    <div class="stage-subtitle">20 items paginados con metadata de debug, categoría, creator, score</div>
+                </div>
+            </div>
+            <span class="expand-hint">▼</span>
+            <div class="stage-detail">
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>Respuesta JSON</h4>
+                        <div class="desc">
+                            Cada item incluye:<br>
+                            • <code class="code-inline">content_id</code>, <code class="code-inline">title</code>, <code class="code-inline">image_url</code><br>
+                            • <code class="code-inline">category</code> + <code class="code-inline">category_color</code><br>
+                            • <code class="code-inline">creator</code> (id + nombre)<br>
+                            • <code class="code-inline">score</code> (score combinado final)<br>
+                            • <code class="code-inline">reason</code>: "category_affinity" o "exploration"
+                        </div>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Debug Metadata</h4>
+                        <div class="desc">
+                            • <code class="code-inline">candidates_generated</code>: total generados<br>
+                            • <code class="code-inline">after_filtering</code>: post-filtro de vistos<br>
+                            • <code class="code-inline">latency_ms</code>: tiempo del pipeline<br>
+                            • El Debug Panel del frontend consulta <code class="code-inline">/debug/user/{id}/affinity</code> cada 3s
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =================== SECTION 2: FEATURE STORE =================== -->
+<div class="section" id="sec-features">
+    <div class="section-title">Feature Store (Redis)</div>
+    <div class="section-desc">
+        Almacén de features online que se actualiza en tiempo real con cada interacción del usuario.
+        Todas las escrituras se hacen en un solo pipeline de Redis (una sola ida y vuelta).
+    </div>
+
+    <table class="redis-table">
+        <thead>
+            <tr>
+                <th>Clave Redis</th>
+                <th>Tipo</th>
+                <th>Contenido</th>
+                <th>TTL</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><span class="redis-key">user:{uid}:category_affinity</span></td>
+                <td><span class="redis-type zset">Sorted Set</span></td>
+                <td>Score acumulado por categoría. Se actualiza con ZINCRBY según pesos de evento.</td>
+                <td>∞</td>
+            </tr>
+            <tr>
+                <td><span class="redis-key">user:{uid}:recent_views</span></td>
+                <td><span class="redis-type list">List</span></td>
+                <td>Últimos 200 content_ids vistos (LIFO). Para filtrar items ya vistos.</td>
+                <td>∞</td>
+            </tr>
+            <tr>
+                <td><span class="redis-key">user:{uid}:avg_watch_pct</span></td>
+                <td><span class="redis-type str">String</span></td>
+                <td>Media móvil exponencial del % de video visto. Formula: <code class="code-inline">0.1 × actual + 0.9 × anterior</code></td>
+                <td>∞</td>
+            </tr>
+            <tr>
+                <td><span class="redis-key">user:{uid}:counts_24h</span></td>
+                <td><span class="redis-type hash">Hash</span></td>
+                <td>Contadores por tipo de evento en ventana de 24 horas.</td>
+                <td>24h</td>
+            </tr>
+            <tr>
+                <td><span class="redis-key">user:{uid}:recent_events</span></td>
+                <td><span class="redis-type list">List</span></td>
+                <td>Últimos 50 eventos en JSON (para el Debug Panel del frontend).</td>
+                <td>∞</td>
+            </tr>
+            <tr>
+                <td><span class="redis-key">user:{uid}:embedding</span></td>
+                <td><span class="redis-type str">String</span></td>
+                <td>Embedding de usuario 128-dim (12 afinidades normalizadas + padding).</td>
+                <td>∞</td>
+            </tr>
+            <tr>
+                <td><span class="redis-key">item:{cid}:stats</span></td>
+                <td><span class="redis-type hash">Hash</span></td>
+                <td>Contadores globales: view_count, like_count, share_count, skip_count.</td>
+                <td>∞</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style="margin-top: 30px;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 16px;">Flujo de Actualización por Evento</h3>
+        <div class="reranker-stages">
+            <div class="reranker-stage">
+                <div class="rr-number">1</div>
+                <div class="rr-content">
+                    <h4>Contadores 24h</h4>
+                    <p><code class="code-inline">HINCRBY user:{uid}:counts_24h {type}s 1</code> — Incrementa contador y renueva TTL a 86400s.</p>
+                </div>
+            </div>
+            <div class="reranker-stage">
+                <div class="rr-number">2</div>
+                <div class="rr-content">
+                    <h4>Afinidad por Categoría</h4>
+                    <p><code class="code-inline">ZINCRBY user:{uid}:category_affinity {peso} {categoría}</code></p>
+                    <div class="rr-formula">like → +1.0 &nbsp;|&nbsp; share → +1.5 &nbsp;|&nbsp; save → +1.0 &nbsp;|&nbsp; skip → -0.3 &nbsp;|&nbsp; not_interested → -2.0</div>
+                </div>
+            </div>
+            <div class="reranker-stage">
+                <div class="rr-number">3</div>
+                <div class="rr-content">
+                    <h4>Stats del Item</h4>
+                    <p><code class="code-inline">HINCRBY item:{cid}:stats {type}_count 1</code> — Contadores globales de engagement.</p>
+                </div>
+            </div>
+            <div class="reranker-stage">
+                <div class="rr-number">4</div>
+                <div class="rr-content">
+                    <h4>Si es "view": Vistas Recientes + Watch %</h4>
+                    <p><code class="code-inline">LPUSH + LTRIM 0 199</code> en recent_views. Media móvil: <code class="code-inline">new = 0.1 × actual + 0.9 × anterior</code></p>
+                </div>
+            </div>
+            <div class="reranker-stage">
+                <div class="rr-number">5</div>
+                <div class="rr-content">
+                    <h4>Eventos Recientes (Debug)</h4>
+                    <p><code class="code-inline">LPUSH + LTRIM 0 49</code> en recent_events. JSON con tipo, categoría, timestamp.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =================== SECTION 3: CANDIDATES =================== -->
+<div class="section" id="sec-candidates">
+    <div class="section-title">Generación de Candidatos</div>
+    <div class="section-desc">
+        Reduce el catálogo de 5,000 items a 200 candidatos relevantes usando muestreo ponderado por afinidad.
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+        <div class="sim-panel">
+            <h3>🎯 Estrategia Principal: Muestreo Ponderado</h3>
+            <div style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.8;">
+                <strong>Paso 1:</strong> Normalizar afinidades a pesos positivos<br>
+                <div class="rr-formula" style="margin: 8px 0;">
+                    peso[cat] = afinidad[cat] − min(todas) + 0.1
+                </div>
+                <strong>Paso 2:</strong> Convertir pesos a probabilidades<br>
+                <div class="rr-formula" style="margin: 8px 0;">
+                    P(cat) = peso[cat] / Σ pesos
+                </div>
+                <strong>Paso 3:</strong> Para cada candidato (×400 intentos para 200 únicos):<br>
+                &nbsp;&nbsp;• Seleccionar categoría por distribución de pesos<br>
+                &nbsp;&nbsp;• Seleccionar item aleatorio de esa categoría<br>
+                &nbsp;&nbsp;• Agregar a set de candidatos (sin duplicados)<br><br>
+                <strong>Resultado:</strong> 200 candidatos con distribución proporcional a las preferencias del usuario.
+            </div>
+        </div>
+
+        <div class="sim-panel">
+            <h3>🔍 Fallback: FAISS (Nearest Neighbors)</h3>
+            <div style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.8;">
+                Se activa cuando:<br>
+                • No hay afinidades (usuario nuevo)<br>
+                • Catálogo insuficiente por categoría<br><br>
+
+                <strong>Embedding del Usuario (128-dim):</strong>
+                <div class="rr-formula" style="margin: 8px 0;">
+                    [aff_norm(12)] + [0.0 × 116] = 128-dim<br>
+                    L2-normalizado
+                </div>
+
+                <strong>Índice FAISS:</strong><br>
+                • Tipo: IndexFlatIP (inner product)<br>
+                • Contenido: Embeddings del Two-Tower model<br>
+                • Items: 5,000 vectores de 128 dimensiones<br>
+                • Búsqueda: k=200 vecinos más cercanos
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top: 24px;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 12px;">Ejemplo: Distribución de Candidatos para Gamer (u_030)</h3>
+        <div id="candidateDistVis" style="display: flex; gap: 4px; align-items: flex-end; height: 180px; padding: 10px 0;"></div>
+        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px; text-align: center;">
+            Con gaming: 1751.5 y tech: 184.8, la mayoría de candidatos son de gaming, seguido por tech.
+        </div>
+    </div>
+</div>
+
+<!-- =================== SECTION 4: RANKING =================== -->
+<div class="section" id="sec-ranking">
+    <div class="section-title">Modelo de Ranking (Multi-Task NN)</div>
+    <div class="section-desc">
+        Red neuronal con trunk compartido y 3 torres de predicción. El score ML se combina con afinidad y calidad.
+    </div>
+
+    <h3 style="font-size: 1.1rem; margin-bottom: 16px;">Arquitectura de la Red</h3>
+    <div class="nn-container">
+        <div class="nn-layer">
+            <div class="nn-layer-label">Input</div>
+            <div class="nn-layer-visual" id="nnInput"></div>
+            <div class="nn-layer-dim">144-dim</div>
+        </div>
+        <div class="nn-connector">
+            <div class="nn-connector-label"></div>
+            <div class="nn-connector-line"><span class="nn-connector-text">Linear + ReLU + BN + Dropout(0.3)</span></div>
+            <div class="nn-connector-dim"></div>
+        </div>
+        <div class="nn-layer">
+            <div class="nn-layer-label">Hidden 1</div>
+            <div class="nn-layer-visual" id="nnHidden1"></div>
+            <div class="nn-layer-dim">256-dim</div>
+        </div>
+        <div class="nn-connector">
+            <div class="nn-connector-label"></div>
+            <div class="nn-connector-line"><span class="nn-connector-text">Linear + ReLU + BN + Dropout(0.3)</span></div>
+            <div class="nn-connector-dim"></div>
+        </div>
+        <div class="nn-layer">
+            <div class="nn-layer-label">Shared Trunk</div>
+            <div class="nn-layer-visual" id="nnShared"></div>
+            <div class="nn-layer-dim">128-dim</div>
+        </div>
+        <div class="nn-connector">
+            <div class="nn-connector-label"></div>
+            <div class="nn-connector-line"><span class="nn-connector-text">→ 3 Torres Independientes (Linear 128→64→1 + Sigmoid)</span></div>
+            <div class="nn-connector-dim"></div>
+        </div>
+    </div>
+
+    <div class="towers-container" style="margin-top: 10px;">
+        <div class="tower-card" style="border-color: var(--cyan);">
+            <div class="tower-emoji">👁️</div>
+            <div class="tower-name">Watch Tower</div>
+            <div class="tower-pred">Predice P(watch_complete)</div>
+            <div class="tower-weight" style="background: rgba(6,182,212,0.15); color: var(--cyan);">Peso: 30%</div>
+            <div style="margin-top: 10px; font-size: 0.8rem; color: var(--text-muted);">128 → 64 → 1 → σ</div>
+        </div>
+        <div class="tower-card" style="border-color: var(--red);">
+            <div class="tower-emoji">❤️</div>
+            <div class="tower-name">Like Tower</div>
+            <div class="tower-pred">Predice P(like)</div>
+            <div class="tower-weight" style="background: rgba(239,68,68,0.15); color: var(--red);">Peso: 25%</div>
+            <div style="margin-top: 10px; font-size: 0.8rem; color: var(--text-muted);">128 → 64 → 1 → σ</div>
+        </div>
+        <div class="tower-card" style="border-color: var(--blue);">
+            <div class="tower-emoji">📤</div>
+            <div class="tower-name">Share Tower</div>
+            <div class="tower-pred">Predice P(share)</div>
+            <div class="tower-weight" style="background: rgba(59,130,246,0.15); color: var(--blue);">Peso: 30%</div>
+            <div style="margin-top: 10px; font-size: 0.8rem; color: var(--text-muted);">128 → 64 → 1 → σ</div>
+        </div>
+    </div>
+
+    <div style="margin-top: 30px;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 12px;">Vector de Features (144 dimensiones)</h3>
+        <div style="display: flex; gap: 0; border-radius: 10px; overflow: hidden; height: 50px; margin-bottom: 10px;">
+            <div style="flex: 64; background: linear-gradient(135deg, #7c3aed, #a78bfa); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; color: white;">
+                Usuario (64d)
+            </div>
+            <div style="flex: 64; background: linear-gradient(135deg, #3b82f6, #60a5fa); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; color: white;">
+                Item (64d)
+            </div>
+            <div style="flex: 16; background: linear-gradient(135deg, #10b981, #34d399); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; color: white;">
+                Ctx (16d)
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; font-size: 0.82rem; color: var(--text-muted);">
+            <div>
+                <strong style="color: var(--accent-light);">Usuario (64d):</strong><br>
+                • 12 afinidades normalizadas [0,1]<br>
+                • 52 dims de padding
+            </div>
+            <div>
+                <strong style="color: var(--blue);">Item (64d):</strong><br>
+                • 12 dims one-hot categoría<br>
+                • quality, duration/60, eng_rate<br>
+                • 49 dims de padding
+            </div>
+            <div>
+                <strong style="color: var(--green);">Contexto (16d):</strong><br>
+                • avg_watch_pct<br>
+                • 15 dims de padding
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top: 30px;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 12px;">Score Final Combinado</h3>
+        <div class="score-blend" style="height: 50px; font-size: 0.95rem;">
+            <div class="score-segment" style="flex: 60; background: linear-gradient(135deg, #7c3aed, #a78bfa);">🎯 Afinidad 60%</div>
+            <div class="score-segment" style="flex: 25; background: linear-gradient(135deg, #3b82f6, #60a5fa);">🧠 ML 25%</div>
+            <div class="score-segment" style="flex: 15; background: linear-gradient(135deg, #10b981, #34d399);">⭐ Calidad 15%</div>
+        </div>
+        <div class="rr-formula" style="margin-top: 12px; text-align: center;">
+            score_final = 0.60 × afinidad_normalizada + 0.25 × ml_score + 0.15 × quality_score
+        </div>
+    </div>
+</div>
+
+<!-- =================== SECTION 5: RE-RANKING =================== -->
+<div class="section" id="sec-reranking">
+    <div class="section-title">Re-ranking: Diversidad y Exploración</div>
+    <div class="section-desc">
+        Aplica reglas de negocio después del ranking ML para mejorar la experiencia del usuario y evitar "filter bubbles".
+    </div>
+
+    <div class="reranker-stages">
+        <div class="reranker-stage">
+            <div class="rr-number">1</div>
+            <div class="rr-content">
+                <h4>Filtrar Vistos</h4>
+                <p>Elimina items que están en la lista de <code class="code-inline">recent_views</code> (últimos 200).</p>
+                <div class="rr-formula">candidatos = [item for item in scored if item.id not in recent_views]</div>
+            </div>
+        </div>
+
+        <div class="reranker-stage">
+            <div class="rr-number">2</div>
+            <div class="rr-content">
+                <h4>Particionar Slots</h4>
+                <p>Divide el batch en slots de ranking (85%) y exploración (15%).</p>
+                <div class="rr-formula">n_explore = max(1, batch_size × 0.15) &nbsp;→&nbsp; Para 20 items: 17 ranked + 3 exploración</div>
+                <div style="display: flex; gap: 0; height: 24px; border-radius: 6px; overflow: hidden; margin-top: 10px; max-width: 500px;">
+                    <div style="flex: 85; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">Ranked: 17 slots</div>
+                    <div style="flex: 15; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;">Explore: 3</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="reranker-stage">
+            <div class="rr-number">3</div>
+            <div class="rr-content">
+                <h4>MMR: Maximal Marginal Relevance</h4>
+                <p>Selección iterativa que penaliza categorías ya representadas, balanceando relevancia y diversidad.</p>
+                <div class="rr-formula">
+                    adjusted_score = (1 − 0.3) × score − 0.3 × (cat_count / items_seleccionados)<br><br>
+                    diversity_weight = 0.3 → Penalización proporcional a la repetición de categoría
+                </div>
+                <p style="margin-top: 10px;">
+                    <strong>Creator Fatigue:</strong> Máximo 2 items por creador. Si todos los candidatos exceden el límite, se relaja la restricción.
+                </p>
+            </div>
+        </div>
+
+        <div class="reranker-stage">
+            <div class="rr-number">4</div>
+            <div class="rr-content">
+                <h4>Inyección de Exploración</h4>
+                <p>Los 3 slots de exploración se llenan con items de categorías <strong>NO dominantes</strong> (fuera del top 3).</p>
+                <div class="rr-formula">
+                    top_3_cats = 3 categorías más frecuentes en la selección MMR<br>
+                    explore_pool = items con categoría NOT IN top_3_cats<br>
+                    → random.sample(explore_pool, 3)<br>
+                    → insertar en posiciones aleatorias del feed
+                </div>
+                <p style="margin-top: 8px; font-size: 0.85rem;">
+                    Estos items se marcan con <code class="code-inline">reason: "exploration"</code> y muestran badge "Explorar" en el frontend.
+                </p>
+            </div>
+        </div>
+
+        <div class="reranker-stage">
+            <div class="rr-number">5</div>
+            <div class="rr-content">
+                <h4>Category Cap: Máximo 40%</h4>
+                <p>Restricción dura: ninguna categoría puede superar el 40% del batch.</p>
+                <div class="rr-formula">
+                    max_same_category = batch_size × 0.4 &nbsp;→&nbsp; Para 20 items: máx. 8 de una categoría<br><br>
+                    Si se excede → item se salta → backfill desde candidatos restantes
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =================== SECTION 6: SIMULATOR =================== -->
+<div class="section" id="sec-simulator">
+    <div class="section-title">Simulador de Afinidades</div>
+    <div class="section-desc">
+        Simula cómo cambian las afinidades del usuario según sus interacciones. Selecciona una categoría y un tipo de evento.
+    </div>
+
+    <div class="simulator-container">
+        <div class="sim-panel">
+            <h3>⚡ Enviar Evento</h3>
+            <select class="sim-category-select" id="simCategory">
+                <option value="gaming">🎮 Gaming</option>
+                <option value="tech">💻 Tech</option>
+                <option value="cocina">🍳 Cocina</option>
+                <option value="fitness">💪 Fitness</option>
+                <option value="musica">🎵 Música</option>
+                <option value="viajes">✈️ Viajes</option>
+                <option value="humor">😂 Humor</option>
+                <option value="moda">👗 Moda</option>
+                <option value="ciencia">🔬 Ciencia</option>
+                <option value="deportes">⚽ Deportes</option>
+                <option value="arte">🎨 Arte</option>
+                <option value="finanzas">💰 Finanzas</option>
+            </select>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <button class="sim-event-btn like" onclick="simEvent('like')">❤️ Like (+1.0)</button>
+                <button class="sim-event-btn share" onclick="simEvent('share')">📤 Share (+1.5)</button>
+                <button class="sim-event-btn skip" onclick="simEvent('skip')">⏭️ Skip (-0.3)</button>
+                <button class="sim-event-btn not-interested" onclick="simEvent('not_interested')">🚫 Not Interested (-2.0)</button>
+            </div>
+
+            <h3 style="margin-top: 20px;">📋 Log de Eventos</h3>
+            <div class="sim-event-log" id="simEventLog">
+                <div style="color: var(--text-muted); font-size: 0.85rem; padding: 10px 0;">Envía eventos para ver el log aquí...</div>
+            </div>
+
+            <button class="sim-reset-btn" onclick="simReset()">🔄 Reiniciar Simulación</button>
+        </div>
+
+        <div class="sim-panel">
+            <h3>📊 Afinidades por Categoría</h3>
+            <div id="simAffinities"></div>
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+                <h3>🎯 Distribución Estimada de Candidatos</h3>
+                <div id="simCandidates" style="display: flex; gap: 3px; align-items: flex-end; height: 80px; margin-top: 10px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 0.85rem;">
+    Personalized Feed — Sistema de Recomendación POC &nbsp;|&nbsp; Diagrama Interactivo
+</div>
+
+<script>
+    // ====== TAB NAVIGATION ======
+    const tabs = document.querySelectorAll('.nav-tab');
+    const sections = document.querySelectorAll('.section');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const target = tab.dataset.tab;
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            sections.forEach(s => s.classList.remove('active'));
+            document.getElementById('sec-' + target).classList.add('active');
+
+            // Trigger animations when switching tabs
+            if (target === 'ranking') renderNNLayers();
+            if (target === 'candidates') renderCandidateDist();
+            if (target === 'simulator') renderSimAffinities();
+        });
+    });
+
+    // ====== EXPAND/COLLAPSE STAGES ======
+    function toggleStage(el) {
+        el.classList.toggle('expanded');
+    }
+
+    // ====== NEURAL NETWORK VISUALIZATION ======
+    function renderNNLayers() {
+        const layers = [
+            { id: 'nnInput', dims: 144, segments: [{n:64,color:'#7c3aed'},{n:64,color:'#3b82f6'},{n:16,color:'#10b981'}] },
+            { id: 'nnHidden1', dims: 256, segments: [{n:256,color:'#a78bfa'}] },
+            { id: 'nnShared', dims: 128, segments: [{n:128,color:'#c084fc'}] },
+        ];
+
+        layers.forEach(layer => {
+            const el = document.getElementById(layer.id);
+            if (!el) return;
+            el.innerHTML = '';
+            let i = 0;
+            layer.segments.forEach(seg => {
+                const segWidth = seg.n / layer.dims;
+                for (let j = 0; j < Math.min(seg.n, 80); j++) {
+                    const neuron = document.createElement('div');
+                    neuron.className = 'nn-neuron';
+                    neuron.style.flex = '1';
+                    neuron.style.background = seg.color;
+                    neuron.style.opacity = 0.4 + Math.random() * 0.6;
+                    neuron.style.animationDelay = (i * 10) + 'ms';
+                    el.appendChild(neuron);
+                    i++;
+                }
+            });
+        });
+    }
+
+    // ====== CANDIDATE DISTRIBUTION ======
+    const CATEGORIES = {
+        gaming: { emoji: '🎮', color: '#7B68EE' },
+        tech: { emoji: '💻', color: '#4ECDC4' },
+        cocina: { emoji: '🍳', color: '#FF6B35' },
+        fitness: { emoji: '💪', color: '#45B7D1' },
+        musica: { emoji: '🎵', color: '#DDA0DD' },
+        viajes: { emoji: '✈️', color: '#98D8C8' },
+        humor: { emoji: '😂', color: '#FFA07A' },
+        moda: { emoji: '👗', color: '#FFB6C1' },
+        ciencia: { emoji: '🔬', color: '#87CEEB' },
+        deportes: { emoji: '⚽', color: '#90EE90' },
+        arte: { emoji: '🎨', color: '#DEB887' },
+        finanzas: { emoji: '💰', color: '#FFD700' },
+    };
+
+    function computeWeights(affinities) {
+        const vals = Object.values(affinities);
+        const minVal = Math.min(...vals);
+        const shifted = {};
+        Object.keys(affinities).forEach(k => shifted[k] = affinities[k] - minVal + 0.1);
+        const total = Object.values(shifted).reduce((a,b) => a+b, 0);
+        const weights = {};
+        Object.keys(shifted).forEach(k => weights[k] = shifted[k] / total);
+        return weights;
+    }
+
+    function renderCandidateDist() {
+        const affinities = {
+            gaming: 1751.5, tech: 184.8, fitness: -25.2, ciencia: -25.8,
+            arte: -25.8, finanzas: -27.6, moda: -29.7, cocina: -32.4,
+            musica: -33.3, viajes: -60.9, deportes: -70.5, humor: -93.6
+        };
+        const weights = computeWeights(affinities);
+        const container = document.getElementById('candidateDistVis');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const sorted = Object.entries(weights).sort((a,b) => b[1] - a[1]);
+        const maxW = sorted[0][1];
+
+        sorted.forEach(([cat, w]) => {
+            const col = document.createElement('div');
+            col.style.flex = '1';
+            col.style.display = 'flex';
+            col.style.flexDirection = 'column';
+            col.style.alignItems = 'center';
+            col.style.justifyContent = 'flex-end';
+            col.style.height = '100%';
+
+            const bar = document.createElement('div');
+            const pct = (w / maxW) * 100;
+            bar.style.width = '100%';
+            bar.style.height = pct + '%';
+            bar.style.minHeight = '4px';
+            bar.style.background = CATEGORIES[cat]?.color || '#666';
+            bar.style.borderRadius = '4px 4px 0 0';
+            bar.style.transition = 'height 1s ease';
+            bar.title = cat + ': ' + (w * 100).toFixed(1) + '%';
+
+            const label = document.createElement('div');
+            label.style.fontSize = '0.7rem';
+            label.style.marginTop = '4px';
+            label.style.color = 'var(--text-muted)';
+            label.style.textAlign = 'center';
+            label.style.whiteSpace = 'nowrap';
+            label.style.overflow = 'hidden';
+            label.textContent = (CATEGORIES[cat]?.emoji || '') + ' ' + (w * 200).toFixed(0);
+
+            col.appendChild(bar);
+            col.appendChild(label);
+            container.appendChild(col);
+        });
+    }
+
+    // ====== SIMULATOR ======
+    let simAffs = {};
+    let simLog = [];
+    Object.keys(CATEGORIES).forEach(k => simAffs[k] = 0);
+
+    const WEIGHTS = { like: 1.0, share: 1.5, save: 1.0, skip: -0.3, not_interested: -2.0 };
+    const EVENT_ICONS = {
+        like: { icon: '❤️', bg: 'rgba(16,185,129,0.2)' },
+        share: { icon: '📤', bg: 'rgba(59,130,246,0.2)' },
+        skip: { icon: '⏭️', bg: 'rgba(245,158,11,0.2)' },
+        not_interested: { icon: '🚫', bg: 'rgba(239,68,68,0.2)' },
+    };
+
+    function simEvent(type) {
+        const cat = document.getElementById('simCategory').value;
+        const weight = WEIGHTS[type];
+        simAffs[cat] = (simAffs[cat] || 0) + weight;
+
+        simLog.unshift({ type, cat, weight, time: new Date().toLocaleTimeString() });
+        if (simLog.length > 50) simLog.pop();
+
+        renderSimAffinities();
+        renderSimLog();
+        renderSimCandidates();
+    }
+
+    function simReset() {
+        Object.keys(CATEGORIES).forEach(k => simAffs[k] = 0);
+        simLog = [];
+        renderSimAffinities();
+        renderSimLog();
+        renderSimCandidates();
+    }
+
+    function renderSimAffinities() {
+        const container = document.getElementById('simAffinities');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const vals = Object.values(simAffs);
+        const maxAbs = Math.max(1, ...vals.map(Math.abs));
+
+        const sorted = Object.entries(simAffs).sort((a,b) => b[1] - a[1]);
+        sorted.forEach(([cat, score]) => {
+            const row = document.createElement('div');
+            row.className = 'sim-affinity-bar';
+
+            const name = document.createElement('div');
+            name.className = 'sim-aff-name';
+            name.textContent = (CATEGORIES[cat]?.emoji || '') + ' ' + cat;
+
+            const track = document.createElement('div');
+            track.className = 'sim-aff-track';
+
+            const fill = document.createElement('div');
+            fill.className = 'sim-aff-fill';
+            const pct = Math.abs(score) / maxAbs * 100;
+            fill.style.width = Math.max(2, pct) + '%';
+            fill.style.background = score >= 0
+                ? (CATEGORIES[cat]?.color || '#7c3aed')
+                : 'var(--red)';
+
+            const val = document.createElement('div');
+            val.className = 'sim-aff-val';
+            val.textContent = score.toFixed(1);
+            val.style.color = score > 0 ? 'var(--green)' : score < 0 ? 'var(--red)' : 'var(--text-muted)';
+
+            track.appendChild(fill);
+            row.appendChild(name);
+            row.appendChild(track);
+            row.appendChild(val);
+            container.appendChild(row);
+        });
+    }
+
+    function renderSimLog() {
+        const container = document.getElementById('simEventLog');
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (simLog.length === 0) {
+            container.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; padding: 10px 0;">Envía eventos para ver el log aquí...</div>';
+            return;
+        }
+
+        simLog.forEach(entry => {
+            const row = document.createElement('div');
+            row.className = 'sim-event-entry';
+
+            const icon = document.createElement('div');
+            icon.className = 'sim-event-icon';
+            icon.style.background = EVENT_ICONS[entry.type]?.bg || 'rgba(255,255,255,0.1)';
+            icon.textContent = EVENT_ICONS[entry.type]?.icon || '?';
+
+            const text = document.createElement('div');
+            text.style.flex = '1';
+            text.style.color = 'var(--text-muted)';
+            text.innerHTML = `<strong style="color:var(--text)">${entry.type}</strong> en <strong style="color:${CATEGORIES[entry.cat]?.color}">${entry.cat}</strong>`;
+
+            const weight = document.createElement('div');
+            weight.style.color = entry.weight > 0 ? 'var(--green)' : 'var(--red)';
+            weight.style.fontWeight = '700';
+            weight.style.fontFamily = 'monospace';
+            weight.textContent = (entry.weight > 0 ? '+' : '') + entry.weight.toFixed(1);
+
+            const time = document.createElement('div');
+            time.style.color = 'var(--text-muted)';
+            time.style.fontSize = '0.75rem';
+            time.textContent = entry.time;
+
+            row.appendChild(icon);
+            row.appendChild(text);
+            row.appendChild(weight);
+            row.appendChild(time);
+            container.appendChild(row);
+        });
+    }
+
+    function renderSimCandidates() {
+        const container = document.getElementById('simCandidates');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const weights = computeWeights(simAffs);
+        const sorted = Object.entries(weights).sort((a,b) => b[1] - a[1]);
+        const maxW = Math.max(...sorted.map(s => s[1]));
+
+        sorted.forEach(([cat, w]) => {
+            const col = document.createElement('div');
+            col.style.flex = '1';
+            col.style.display = 'flex';
+            col.style.flexDirection = 'column';
+            col.style.alignItems = 'center';
+            col.style.justifyContent = 'flex-end';
+            col.style.height = '100%';
+
+            const bar = document.createElement('div');
+            const pct = (w / maxW) * 100;
+            bar.style.width = '100%';
+            bar.style.height = pct + '%';
+            bar.style.minHeight = '2px';
+            bar.style.background = CATEGORIES[cat]?.color || '#666';
+            bar.style.borderRadius = '3px 3px 0 0';
+            bar.style.transition = 'height 0.5s ease';
+            bar.title = cat + ': ' + (w * 200).toFixed(0) + ' candidatos';
+
+            col.appendChild(bar);
+            container.appendChild(col);
+        });
+    }
+
+    // Init
+    renderSimAffinities();
+    renderSimCandidates();
+
+    // Render NN layers on first load if visible
+    setTimeout(() => {
+        renderNNLayers();
+        renderCandidateDist();
+    }, 100);
+</script>
+
+</body>
+</html>
